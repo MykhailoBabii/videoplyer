@@ -12,8 +12,13 @@ on:
 
 jobs:
   build:
-    # GitHub-hosted Apple Silicon (arm64) runner with Xcode 27 on macOS 27.
-    runs-on: xcode-27
+    # GitHub-hosted Apple Silicon (arm64) runners: Xcode 27 (macOS 27) and Xcode 26 (macOS 26),
+    # so the code keeps building with both SDKs.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [xcode-27, macos-26]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
@@ -36,7 +41,7 @@ jobs:
       - name: Upload Kadr
         uses: actions/upload-artifact@v7
         with:
-          name: Kadr-arm64
+          name: Kadr-arm64-${{ matrix.runner }}
           path: |
             Kadr-arm64.dmg
             Kadr-arm64.zip
@@ -45,5 +50,5 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: build-log
+          name: build-log-${{ matrix.runner }}
           path: build.log

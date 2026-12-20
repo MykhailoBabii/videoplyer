@@ -151,9 +151,11 @@ class SidebarViewController: NSViewController {
     self.tabButtonsSegmentControl = NSSegmentedControl()
     tabButtonsSegmentControl.target = self
     tabButtonsSegmentControl.action = #selector(tabBtnSegmentControlAction_(_:))
+    #if MACOS_27_AVAILABLE
     if #available(macOS 27.0, *) {
       tabButtonsSegmentControl.role = .tabs
     }
+    #endif
 
     // close button
     self.closeSidebarBtn = NSButton(
