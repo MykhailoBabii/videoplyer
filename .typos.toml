@@ -21,6 +21,8 @@ extend-ignore-re = [
 
 [default.extend-words]
 "abitrate" = "abitrate"
+"UPnP" = "UPnP"
+"Pn" = "Pn"
 "audioboost" = "audioboost"
 "splitted" = "splitted"
 "writeable" = "writeable"
