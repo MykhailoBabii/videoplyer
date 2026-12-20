@@ -1,47 +1,64 @@
-name: CI
+name: Build Kadr (Apple Silicon)
 
 permissions:
   contents: read
 
 on:
   push:
-      branches: [develop]
+    branches: [develop, "claude/**"]
   pull_request:
-      branches: [develop]
+    branches: [develop]
+  workflow_dispatch:
 
 jobs:
   build:
-    strategy:
-      matrix:
-        include:
-          - xcode: "27"
-            deployment_target: ""
-    runs-on:  xcode-27
+    # GitHub-hosted Apple Silicon (arm64) runner with Xcode 27 on macOS 27.
+    runs-on: xcode-27
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install dependencies
-        run: ./other/download_libs.sh $DOWNLOAD_LIBS_ARGS
+      - name: Download mpv / FFmpeg libraries (arm64)
+        run: ./other/download_libs.sh --arch arm64
         env:
-          DOWNLOAD_LIBS_ARGS: ${{ github.event_name == 'pull_request' && '--skip-plugins' || '' }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build
-        run: xcodebuild -project iina.xcodeproj ONLY_ACTIVE_ARCH=NO -scheme iina -derivedDataPath . -configuration Nightly ${{ matrix.deployment_target }}
-        env:
-          DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
-
-      - name: Create DMG
         run: |
-          dmg_dir="$(mktemp -d)"
-          trap 'rm -rf "$dmg_dir"' EXIT
-          ditto Build/Products/Nightly/IINA.app "$dmg_dir/IINA.app"
-          ln -s /Applications "$dmg_dir/Applications"
-          hdiutil create -volname "IINA Nightly" -srcfolder "$dmg_dir" -ov -format UDZO IINA.dmg
+          set -o pipefail
+          xcodebuild -project iina.xcodeproj -scheme iina -configuration Release \
+            -derivedDataPath . ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
+            build 2>&1 | tee build.log | grep -E "error:|warning: .*Cast/|BUILD (SUCCEEDED|FAILED)" || true
+          test -d Build/Products/Release/IINA.app
 
-      - name: Save artifacts
+      - name: Show build errors
+        if: failure()
+        run: grep -E "error:" -A3 build.log | head -200 || true
+
+      - name: Package Kadr.app
+        run: |
+          set -e
+          out="$(mktemp -d)"
+          ditto Build/Products/Release/IINA.app "$out/Kadr.app"
+          # Re-sign ad-hoc after renaming the bundle so macOS on Apple Silicon accepts it.
+          codesign --force --deep --sign - --entitlements iina/IINA.entitlements --options runtime "$out/Kadr.app"
+          codesign --verify --deep --strict "$out/Kadr.app"
+          ditto -c -k --keepParent "$out/Kadr.app" Kadr-arm64.zip
+          ln -s /Applications "$out/Applications"
+          hdiutil create -volname "Kadr" -srcfolder "$out" -ov -format UDZO Kadr-arm64.dmg
+
+      - name: Upload Kadr
         uses: actions/upload-artifact@v7
         with:
-          name: IINA
-          path: IINA.dmg
-          archive: false
+          name: Kadr-arm64
+          path: |
+            Kadr-arm64.dmg
+            Kadr-arm64.zip
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-log
+          path: build.log
