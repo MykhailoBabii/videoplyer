@@ -28,6 +28,8 @@ final class AirPlayCastController: NSWindowController, NSWindowDelegate {
   private let audioPopup = NSPopUpButton()
   private let subtitlePopup = NSPopUpButton()
   private let backButton = NSButton()
+  private let jumpField = NSTextField()
+  private let jumpButton = NSButton()
 
   private var remux: HLSRemuxSession?
   private var probe: KadrMediaProbe?
@@ -98,7 +100,20 @@ final class AirPlayCastController: NSWindowController, NSWindowDelegate {
     backButton.action = #selector(returnToMac(_:))
 
     let routeLabel = NSTextField(labelWithString: "Телевізор:")
-    let bar = NSStackView(views: [routeLabel, routePicker, audioPopup, subtitlePopup, statusLabel, backButton])
+    // Jump to any position of a remuxed (MKV …) stream: restarts the stream from that point.
+    jumpField.placeholderString = "гг:хх:сс"
+    jumpField.toolTip = "Перейти до моменту фільму"
+    jumpField.widthAnchor.constraint(equalToConstant: 72).isActive = true
+    jumpField.target = self
+    jumpField.action = #selector(jump(_:))
+    jumpButton.title = "Перейти"
+    jumpButton.bezelStyle = .rounded
+    jumpButton.target = self
+    jumpButton.action = #selector(jump(_:))
+    jumpField.isHidden = true
+    jumpButton.isHidden = true
+
+    let bar = NSStackView(views: [routeLabel, routePicker, audioPopup, subtitlePopup, statusLabel, jumpField, jumpButton, backButton])
     bar.orientation = .horizontal
     bar.spacing = 10
     bar.edgeInsets = NSEdgeInsets(top: 8, left: 12, bottom: 8, right: 12)
@@ -200,7 +215,24 @@ final class AirPlayCastController: NSWindowController, NSWindowDelegate {
     }
   }
 
+  @objc private func jump(_ sender: Any?) {
+    let parts = jumpField.stringValue.split(separator: ":").map { Double($0.trimmingCharacters(in: .whitespaces)) ?? 0 }
+    guard !parts.isEmpty else { return }
+    let seconds = parts.reduce(0) { $0 * 60 + $1 }
+    if let duration = probe?.duration, duration > 0, seconds >= duration { return }
+    let now = avPlayer.currentTime().seconds
+    if let remux = remux, now.isFinite,
+       remux.canSeek(to: seconds - remux.startOffset, currentPosition: now) {
+      avPlayer.seek(to: CMTime(seconds: seconds - remux.startOffset, preferredTimescale: 600))
+      return
+    }
+    let index = Int32(audioPopup.selectedItem?.tag ?? -1)
+    startRemux(at: seconds, audioIndex: audioPopup.isHidden ? -1 : index)
+  }
+
   private func launchRemux(at position: Double, audioIndex: Int32) {
+    jumpField.isHidden = false
+    jumpButton.isHidden = false
     let session = HLSRemuxSession(source: sourceURL, startTime: position, audioStreamIndex: audioIndex, forceAAC: forceAAC)
     remux = session
     isRestartingRemux = true
