@@ -25,7 +25,7 @@ if [[ "$DEV_DIR" != *Xcode*.app* ]]; then
   echo "  sudo xcode-select -s /Applications/Xcode.app/Contents/Developer"
   exit 1
 fi
-blue "Xcode: $(xcodebuild -version | head -1)"
+blue "Xcode: $(xcodebuild -version 2>/dev/null | sed -n 1p)"
 
 blue "1/3 Завантажую бібліотеки mpv / FFmpeg (arm64)…"
 if [[ ! -f deps/lib/libmpv.2.dylib ]]; then
