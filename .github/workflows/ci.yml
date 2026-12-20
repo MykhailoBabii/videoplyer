@@ -30,7 +30,7 @@ jobs:
             -derivedDataPath . ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
             build 2>&1 | tee build.log | grep -E "error:|warning: .*Cast/|BUILD (SUCCEEDED|FAILED)" || true
-          test -d Build/Products/Release/IINA.app
+          grep -q "BUILD SUCCEEDED" build.log
 
       - name: Show build errors
         if: failure()

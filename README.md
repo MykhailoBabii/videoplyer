@@ -1,3 +1,5 @@
+> **Kadr** — ця збірка IINA з трансляцією на ТВ (AirPlay, DLNA). Інструкція українською: [KADR.md](KADR.md)
+
 <p align="center">
 <img height="256" src="https://iina.io/img/icon.png">
 </p>

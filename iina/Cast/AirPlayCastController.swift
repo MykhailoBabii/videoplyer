@@ -72,7 +72,6 @@ final class AirPlayCastController: NSWindowController, NSWindowDelegate {
     playerView.translatesAutoresizingMaskIntoConstraints = false
 
     avPlayer.allowsExternalPlayback = true
-    avPlayer.usesExternalPlaybackWhileExternalScreenIsActive = true
 
     routePicker.player = avPlayer
     routePicker.isRoutePickerButtonBordered = false
