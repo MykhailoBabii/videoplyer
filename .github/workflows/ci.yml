@@ -18,32 +18,17 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Download mpv / FFmpeg libraries (arm64)
-        run: ./other/download_libs.sh --arch arm64
+      - name: Build with the local build script (same as on a user's Mac)
+        run: ./other/build_kadr.sh
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build
-        run: |
-          set -o pipefail
-          xcodebuild -project iina.xcodeproj -scheme iina -configuration Release \
-            -derivedDataPath . ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
-            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
-            build 2>&1 | tee build.log | grep -E "error:|warning: .*Cast/|BUILD (SUCCEEDED|FAILED)" || true
-          grep -q "BUILD SUCCEEDED" build.log
-
-      - name: Show build errors
-        if: failure()
-        run: grep -E "error:" -A3 build.log | head -200 || true
 
       - name: Package Kadr.app
         run: |
           set -e
+          codesign --verify --deep --strict build/Kadr.app
           out="$(mktemp -d)"
-          ditto Build/Products/Release/IINA.app "$out/Kadr.app"
-          # Re-sign ad-hoc after renaming the bundle so macOS on Apple Silicon accepts it.
-          codesign --force --deep --sign - --entitlements iina/IINA.entitlements --options runtime "$out/Kadr.app"
-          codesign --verify --deep --strict "$out/Kadr.app"
+          ditto build/Kadr.app "$out/Kadr.app"
           ditto -c -k --keepParent "$out/Kadr.app" Kadr-arm64.zip
           ln -s /Applications "$out/Applications"
           hdiutil create -volname "Kadr" -srcfolder "$out" -ov -format UDZO Kadr-arm64.dmg

@@ -38,36 +38,54 @@ Kadr — це збірка відкритого плеєра [IINA](https://gith
 - Для фільмів 4K HEVC з високим бітрейтом (50+ Мбіт/с) Wi-Fi може не встигати — тоді краще DLNA
   через кабельне підключення ТВ або USB-накопичувач.
 
-## Встановлення готової збірки
+## Збірка на своєму Mac (рекомендовано)
 
-1. Відкрийте вкладку **Actions** репозиторію → останній успішний запуск **Build Kadr (Apple Silicon)** →
-   розділ **Artifacts** → завантажте **Kadr-arm64**.
-2. Розпакуйте, відкрийте `Kadr-arm64.dmg` і перетягніть **Kadr** у «Програми».
-3. Збірка не підписана сертифікатом Apple, тому перший запуск: правий клік на Kadr → **Відкрити**, або
-   Системні параметри → Приватність і безпека → **Все одно відкрити**. Альтернатива в Терміналі:
-   `xattr -dr com.apple.quarantine /Applications/Kadr.app`
-4. При першій трансляції дозвольте доступ до **локальної мережі** (без нього DLNA-пошук не працює).
+Програма, зібрана на вашому Mac, не має «карантинної» позначки, тому macOS її не блокує.
 
-## Збірка з вихідного коду
+**Що потрібно (один раз):**
 
-Потрібно: Mac на Apple Silicon, **Xcode 27** (або новіший).
+1. Mac з Apple Silicon (M1 або новіший).
+2. **Xcode 27** або новіший з App Store (близько 15 ГБ). Після встановлення відкрийте Xcode один раз,
+   прийміть ліцензію і дочекайтеся встановлення компонентів.
+3. У Терміналі:
+   ```bash
+   sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+   ```
+
+**Збірка (Термінал):**
 
 ```bash
-git clone https://github.com/MykhailoBabii/videoplyer.git
+cd ~/Downloads
+git clone -b claude/kadr-casting https://github.com/MykhailoBabii/videoplyer.git
 cd videoplyer
-./other/download_libs.sh --arch arm64     # завантажує готові бібліотеки mpv/FFmpeg
-open iina.xcodeproj                        # схема «iina», Product → Build (⌘B)
+./other/build_kadr.sh --install
 ```
 
-Або з командного рядка:
+Скрипт сам завантажить бібліотеки mpv/FFmpeg, збере програму (3–10 хв), скопіює `Kadr.app` у
+«Програми» і відкриє її. Без `--install` результат буде в `videoplyer/build/Kadr.app`.
+Якщо щось піде не так, скрипт покаже помилки, а повний журнал буде в `videoplyer/build.log`.
+
+Після злиття PR у `develop` прапорець `-b claude/kadr-casting` можна не вказувати.
+
+Оновлення до нової версії:
 
 ```bash
-xcodebuild -project iina.xcodeproj -scheme iina -configuration Release -derivedDataPath . \
-  ARCHS=arm64 CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= build
-# результат: Build/Products/Release/IINA.app (у системі відображається як Kadr)
+cd ~/Downloads/videoplyer && git pull && ./other/build_kadr.sh --install
 ```
 
-GitHub Actions збирає програму автоматично на кожен push (`.github/workflows/ci.yml`).
+**Збірка в Xcode (альтернатива):** `./other/download_libs.sh --arch arm64`, потім `open iina.xcodeproj`,
+схема **iina**, Product → Build (⌘B). У Signing & Capabilities оберіть «Sign to Run Locally».
+
+## Готова збірка з GitHub Actions
+
+1. Вкладка **Actions** → останній успішний запуск **Build Kadr (Apple Silicon)** → **Artifacts** →
+   **Kadr-arm64**. Розпакуйте, відкрийте `Kadr-arm64.dmg`, перетягніть **Kadr** у «Програми».
+2. Збірка підписана ad-hoc, але не сертифікатом Apple (він платний), тому macOS при першому запуску
+   покаже «Apple не може підтвердити…». Натисніть **Готово** (не «Перемістити в Смітник»), далі одне з:
+   - **Системні параметри → Приватність і безпека** → внизу «Kadr.app заблоковано…» → **Все одно відкрити**
+     → підтвердьте паролем/Touch ID;
+   - або в Терміналі: `xattr -cr /Applications/Kadr.app`, після чого Kadr відкривається звичайно.
+3. При першій трансляції дозвольте доступ до **локальної мережі** (без нього пошук ТВ не працює).
 
 ## Де код трансляції
 
