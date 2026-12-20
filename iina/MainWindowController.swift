@@ -2826,6 +2826,8 @@ class MainWindowController: PlayerWindowController {
       sidebars.show(sidebar: .plugins)
     case .liveText:
       Preference.set(!Preference.bool(for: .enableLiveText), for: .enableLiveText)
+    case .cast:
+      CastController.shared.showCastWindow(sender)
     }
   }
 
