@@ -636,8 +636,16 @@
 			</array>
 		</dict>
 	</array>
+	<key>CFBundleName</key>
+	<string>Kadr</string>
+	<key>CFBundleDisplayName</key>
+	<string>Kadr</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Kadr шукає телевізори в локальній мережі та передає їм відео (DLNA / AirPlay).</string>
+	<key>SUEnableAutomaticChecks</key>
+	<false/>
 	<key>SUFeedURL</key>
-	<string>https://www.iina.io/appcast.xml</string>
+	<string>https://raw.githubusercontent.com/MykhailoBabii/videoplyer/develop/appcast.xml</string>
 	<key>SUPublicDSAKeyFile</key>
 	<string>dsa_pub.pem</string>
 	<key>SUPublicEDKey</key>

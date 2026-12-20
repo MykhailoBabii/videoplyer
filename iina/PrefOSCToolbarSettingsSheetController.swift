@@ -34,7 +34,7 @@ class PrefOSCToolbarSettingsSheetController: NSWindowController, PrefOSCToolbarC
     currentItemsView.currentItemsViewDelegate = self
     currentItemsView.initItems(fromItems: Preference.oscToolbarButtons)
 
-    var allButtonTypes: [Preference.ToolBarButton] = [.settings, .playlist, .pip, .fullScreen, .musicMode, .subTrack, .screenshot, .plugins]
+    var allButtonTypes: [Preference.ToolBarButton] = [.cast, .settings, .playlist, .pip, .fullScreen, .musicMode, .subTrack, .screenshot, .plugins]
     if #available(macOS 13, *) {
       allButtonTypes.append(.liveText)
     }

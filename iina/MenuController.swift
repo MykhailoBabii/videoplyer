@@ -216,6 +216,17 @@ class MenuController: NSObject, NSMenuDelegate {
       item?.action = #selector(MainMenuActionHandler.menuCycleTrack(_:))
     }
 
+    // Kadr: "Cast to TV" (AirPlay / DLNA / AirPlay display)
+    if playbackMenu.item(withTitle: "Транслювати на ТВ…") == nil {
+      playbackMenu.addItem(NSMenuItem.separator())
+      let castItem = NSMenuItem(title: "Транслювати на ТВ…",
+                                action: #selector(CastController.showCastWindow(_:)),
+                                keyEquivalent: "t")
+      castItem.keyEquivalentModifierMask = [.command, .shift]
+      castItem.target = CastController.shared
+      playbackMenu.addItem(castItem)
+    }
+
     // File menu
 
     fileMenu.delegate = self

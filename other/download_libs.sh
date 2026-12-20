@@ -177,8 +177,9 @@ esac
 SCRIPT_PATH=$(realpath "$0")
 ROOT_PATH=$(dirname "$SCRIPT_PATH")
 
-if [[ $(basename "$ROOT_PATH") != "$PROJECT_NAME" ]]; then
-  while [[ "$ROOT_PATH" != "/" && $(basename "$ROOT_PATH") != "$PROJECT_NAME" ]]; do
+# Kadr: the repository folder may have any name, so look for iina.xcodeproj instead.
+if [[ ! -d "$ROOT_PATH/${PROJECT_NAME}.xcodeproj" ]]; then
+  while [[ "$ROOT_PATH" != "/" && ! -d "$ROOT_PATH/${PROJECT_NAME}.xcodeproj" ]]; do
     ROOT_PATH=$(dirname "$ROOT_PATH")
   done
   if [[ "$ROOT_PATH" == "/" ]]; then

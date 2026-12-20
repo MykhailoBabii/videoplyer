@@ -1,47 +1,54 @@
-name: CI
+name: Build Kadr (Apple Silicon)
 
 permissions:
   contents: read
 
 on:
   push:
-      branches: [develop]
+    branches: [develop, "claude/**"]
   pull_request:
-      branches: [develop]
+    branches: [develop]
+  workflow_dispatch:
 
 jobs:
   build:
+    # GitHub-hosted Apple Silicon (arm64) runners: Xcode 27 (macOS 27) and Xcode 26 (macOS 26),
+    # so the code keeps building with both SDKs.
     strategy:
+      fail-fast: false
       matrix:
-        include:
-          - xcode: "27"
-            deployment_target: ""
-    runs-on:  xcode-27
+        runner: [xcode-27, macos-26]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install dependencies
-        run: ./other/download_libs.sh $DOWNLOAD_LIBS_ARGS
+      - name: Build with the local build script (same as on a user's Mac)
+        run: ./other/build_kadr.sh
         env:
-          DOWNLOAD_LIBS_ARGS: ${{ github.event_name == 'pull_request' && '--skip-plugins' || '' }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build
-        run: xcodebuild -project iina.xcodeproj ONLY_ACTIVE_ARCH=NO -scheme iina -derivedDataPath . -configuration Nightly ${{ matrix.deployment_target }}
-        env:
-          DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
-
-      - name: Create DMG
+      - name: Package Kadr.app
         run: |
-          dmg_dir="$(mktemp -d)"
-          trap 'rm -rf "$dmg_dir"' EXIT
-          ditto Build/Products/Nightly/IINA.app "$dmg_dir/IINA.app"
-          ln -s /Applications "$dmg_dir/Applications"
-          hdiutil create -volname "IINA Nightly" -srcfolder "$dmg_dir" -ov -format UDZO IINA.dmg
+          set -e
+          codesign --verify --deep --strict build/Kadr.app
+          out="$(mktemp -d)"
+          ditto build/Kadr.app "$out/Kadr.app"
+          ditto -c -k --keepParent "$out/Kadr.app" Kadr-arm64.zip
+          ln -s /Applications "$out/Applications"
+          hdiutil create -volname "Kadr" -srcfolder "$out" -ov -format UDZO Kadr-arm64.dmg
 
-      - name: Save artifacts
+      - name: Upload Kadr
         uses: actions/upload-artifact@v7
         with:
-          name: IINA
-          path: IINA.dmg
-          archive: false
+          name: Kadr-arm64-${{ matrix.runner }}
+          path: |
+            Kadr-arm64.dmg
+            Kadr-arm64.zip
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-log-${{ matrix.runner }}
+          path: build.log

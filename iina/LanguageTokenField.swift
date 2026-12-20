@@ -128,7 +128,7 @@ class LanguageTokenField: NSTokenField {
 
   func controlTextDidChange(_ obj: Notification) {
     guard let layoutManager else { return }
-    let attachmentChar = Character(UnicodeScalar(NSTextAttachment.character)!)
+    let attachmentChar = Character("\u{FFFC}")  // NSTextAttachment.character (macOS 27 SDK only)
     let finished = layoutManager.attributedString().string.split(separator: attachmentChar).count == 0
     if finished {
       Logger.log("LTF Submitting changes from controlTextDidChange()", level: .verbose)
